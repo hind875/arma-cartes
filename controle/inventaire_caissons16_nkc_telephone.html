@@ -1,0 +1,268 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Inventaire caissons 16 m³</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Roboto,'Segoe UI',Arial,sans-serif;background:#f1f5f4;color:#14211f;font-size:16px}
+header{background:#0f4c45;color:#fff;padding:10px 14px;position:sticky;top:0;z-index:2000}header small{color:#f6c75a;font-weight:800;letter-spacing:1px;font-size:11px}header h1{margin:2px 0;font-size:18px}
+.box{background:#fff;margin:10px;border-radius:14px;padding:12px;box-shadow:0 1px 3px #0002}
+select,input,textarea{width:100%;font:inherit;padding:11px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}label{display:block;font-weight:700;margin:12px 0 5px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:800;margin-top:10px;background:#0f4c45;color:#fff;text-align:center;text-decoration:none}.btn.sec{background:#e2e8f0;color:#14211f}.btn.jaune{background:#f6c75a;color:#1b1405}.btn.bleu{background:#2563eb}.btn.rouge{background:#fee2e2;color:#b91c1c}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.g3 .btn{font-size:13.5px;padding:12px 4px}
+#map{height:45vh;border-radius:12px}#fMap{height:260px;border-radius:12px;margin-top:8px}
+.pt{display:flex;gap:10px;align-items:center;padding:11px 4px;border-bottom:1px solid #eef2f1}.pt b.n{min-width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;flex:none;padding:0 4px}
+.pt .t{flex:1;font-size:14px}.pt .t small{color:#64748b;display:block}
+.ok{background:#16a34a}.non{background:#dc2626}.att{background:#94a3b8}.nv{background:#2563eb}
+.choix{display:grid;grid-template-columns:1fr 1fr;gap:8px}.choix button{border:2px solid #cbd5e1;background:#fff;border-radius:12px;padding:12px 4px;font:inherit;font-weight:800}.choix button.on{border-color:#0f4c45;background:#0f4c45;color:#fff}
+.ph{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.ph div{position:relative}.ph img{width:96px;height:96px;object-fit:cover;border-radius:10px}.ph span{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:10px;text-align:center;border-radius:0 0 10px 10px}.ph button{position:absolute;top:-6px;right:-6px;border:0;background:#dc2626;color:#fff;border-radius:50%;width:24px;height:24px}
+.err{color:#dc2626;font-size:14px;margin-top:6px;display:none}.info{font-size:14px;color:#475569;line-height:1.5}
+.hid{display:none}.cm{display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid #fff;color:#fff;font-weight:900;font-size:11px;box-shadow:0 1px 4px #0008}
+#gps{border-radius:12px;padding:12px;margin-top:8px;background:#f8fafc;border:2px solid #cbd5e1}#gps .v{font-size:20px;font-weight:900;letter-spacing:.3px}#gps .p{font-weight:800;margin-top:4px}
+.pv{color:#16a34a}.po{color:#d97706}.pr{color:#dc2626}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:6px;border-bottom:1px solid #e2e8f0;text-align:left}th{background:#f1f5f9}td.n,th.n{text-align:right}tr.tot td{font-weight:900;border-top:2px solid #0f4c45}
+</style></head><body>
+<header><small>ARMA · INVENTAIRE · CAISSONS 16 M³</small><h1 id="titre">Inventaire</h1><div id="pr" style="font-size:13px"></div><div id="sync" style="font-size:12.5px;color:#f6c75a"></div></header>
+
+<div id="avert" class="box hid" style="background:#fef3c7;color:#78350f;font-size:14.5px;line-height:1.45">⚠️ Page ouverte comme <b>fichier</b> : le GPS et l’envoi au bureau ne marchent pas.<br>👉 Ouvrez le <b>lien https</b> dans <b>Chrome</b> (Android) ou <b>Safari</b> (iPhone).</div>
+<div id="vAcc">
+ <div class="box"><label style="margin-top:0">Votre nom</label><input id="nom" placeholder="Nom et prénom">
+  <label>Commune</label><select id="com"></select><div class="err" id="eAcc"></div>
+  <button class="btn" id="bGo">Commencer</button></div>
+ <div class="box info"><b>Dossier vierge — un caisson après l’autre :</b> placez-vous <b>à côté du caisson</b>, appuyez sur <b>📡 Mesurer</b> et attendez que la précision soit <b class="pv">verte (≤ 5 m)</b>. Comptez les caissons, notez leurs numéros, prenez une photo, puis <b>Enregistrer</b>. Chaque fiche part <b>toute seule</b> dans l’application ARMA dès qu’il y a du réseau.</div>
+</div>
+
+<div id="vListe" class="hid">
+ <div class="box" style="padding:6px"><div id="map"></div><div class="g2"><button class="btn sec" id="bMoi">📍 Ma position</button><button class="btn bleu" id="bNv">➕ Ajouter un caisson ici</button></div></div>
+ <div class="box"><div id="resume"></div></div>
+ <div class="box"><div style="display:flex;gap:6px;align-items:center"><b style="flex:1">Mes points dans la commune</b><select id="filt" style="width:auto;padding:7px"><option value="">tous</option><option value="att">à vérifier</option><option value="fait">faits</option></select></div><div id="liste"></div></div>
+ <div class="box"><button class="btn jaune" id="bSync">☁️ Envoyer au bureau</button>
+  <div style="font-weight:800;margin-top:14px">💾 Enregistrer une copie (mes points)</div><div class="g3"><button class="btn sec" id="xHtml">HTML</button><button class="btn sec" id="xXl">Excel</button><button class="btn sec" id="xShp">SHP (ArcGIS)</button></div>
+  <button class="btn sec" id="bCom">Changer de commune</button></div>
+</div>
+
+<div id="vFiche" class="hid">
+ <div class="box"><div id="fInfo" class="info"></div><div class="g2" id="fNavs"><a id="fNav" class="btn sec" target="_blank" rel="noopener">🧭 Y aller</a><a id="fNav2" class="btn sec" target="_blank" rel="noopener">🍎 Plans</a></div></div>
+ <div class="box" id="fStB"><label style="margin-top:0">Le caisson est-il là ?</label><div class="choix" id="fSt"><button data-v="present">✅ Présent</button><button data-v="absent">❌ Absent</button></div></div>
+ <div class="box">
+  <label style="margin-top:0">Nom ou début (rue, repère, quartier)</label><input id="fNom" placeholder="ex. Carrefour Madrid, devant la mosquée">
+  <label>Commune</label><select id="fCom"></select>
+  <label>Coordonnées (position précise du caisson)</label>
+  <div id="gps"><div class="v" id="gV">— pas encore mesuré —</div><div class="p" id="gP"></div><div class="info" id="gI"></div></div>
+  <div class="g2"><button class="btn" id="bMes">📡 Mesurer</button><button class="btn sec" id="bStop" disabled>⏹ Arrêter</button></div>
+  <div id="fMap"></div><div class="info" style="font-size:12.5px;margin-top:4px">Si besoin : déplacez le point bleu sur l’image satellite pour le mettre exactement sur le caisson.</div>
+ </div>
+ <div class="box" id="fDet">
+  <label style="margin-top:0">Nombre de caissons 16 m³ à ce point</label><input id="fNb" type="number" min="1" max="30" inputmode="numeric">
+  <div id="fNums"></div>
+  <label>Fréquence de collecte (approximative)</label><select id="fFreq"><option value="">— choisir —</option><option>2 fois par jour ou plus</option><option>1 fois par jour</option><option>Tous les 2 jours</option><option>2 à 3 fois par semaine</option><option>1 fois par semaine</option><option>Moins d’1 fois par semaine</option><option>Ne sait pas</option></select>
+ </div>
+ <div class="box">
+  <label style="margin-top:0">Photo(s)</label><input id="fPh" type="file" accept="image/*" capture="environment" multiple><div class="ph" id="fPhs"></div>
+  <label>Remarque</label><textarea id="fRem" rows="2" placeholder="état, plein / vide, accès…"></textarea>
+  <div class="err" id="eF"></div>
+  <button class="btn" id="bSave">💾 Enregistrer</button><button class="btn sec" id="bRet">← Retour à la liste</button><button class="btn rouge hid" id="bDel">🗑 Supprimer ce nouveau point</button>
+ </div>
+</div>
+
+<script id="donnees" type="application/json">{"id": "inv16_nkc", "wilaya": "NKC", "coms": ["Arafat", "Dar Naim", "El Mina", "Ksar", "Riyadh", "Sebkha", "Tevragh Zein", "Teyarett", "Toujounine"], "lim": [{"n": "Arafat", "w": "Sud", "poly": [[[18.03022, -15.95608], [18.0301, -15.9602], [18.0292, -15.9645], [18.0306, -15.9647], [18.0319, -15.9731], [18.0345, -15.9726], [18.0369, -15.9723], [18.0391, -15.9724], [18.0432, -15.9733], [18.0477, -15.9744], [18.0517, -15.9754], [18.0534, -15.9756], [18.0557, -15.9754], [18.0569, -15.975], [18.0594, -15.9739], [18.0636, -15.972], [18.0683, -15.97], [18.0791, -15.9652], [18.071, -15.9358], [18.0623, -15.9385], [18.06169, -15.93696], [18.05207, -15.93994], [18.04171, -15.94587], [18.02892, -15.95373], [18.03022, -15.95608]]]}, {"n": "Dar Naim", "w": "Nord", "poly": [[[18.071, -15.9358], [18.0791, -15.9652], [18.088, -15.961], [18.0884, -15.9604], [18.0983, -15.9535], [18.099, -15.9529], [18.106, -15.9471], [18.1086, -15.945], [18.117, -15.9384], [18.1297, -15.9286], [18.1312, -15.9272], [18.1332, -15.9257], [18.1366, -15.9228], [18.1383, -15.9212], [18.1414, -15.9179], [18.16104, -15.89781], [18.17096, -15.89154], [18.15016, -15.87053], [18.1447, -15.87826], [18.14229, -15.88433], [18.1416, -15.8888], [18.10739, -15.91478], [18.0963, -15.9232], [18.09199, -15.92811], [18.0873, -15.9327], [18.0838, -15.93328], [18.0734, -15.935], [18.071, -15.9358]]]}, {"n": "El Mina", "w": "Sud", "poly": [[[18.0683, -15.97], [18.0636, -15.972], [18.0594, -15.9739], [18.0569, -15.975], [18.0557, -15.9754], [18.0534, -15.9756], [18.0517, -15.9754], [18.0477, -15.9744], [18.0432, -15.9733], [18.0391, -15.9724], [18.0369, -15.9723], [18.0345, -15.9726], [18.0319, -15.9731], [18.0118, -15.9771], [18.0081, -15.9777], [18.0051, -15.9773], [17.9765, -15.9724], [17.96737, -15.97075], [17.96557, -15.97081], [17.95097, -15.97469], [17.93535, -15.98195], [17.92794, -15.98607], [17.90645, -15.98609], [17.90528, -16.03459], [17.94443, -16.03548], [17.9755, -16.03371], [18.06611, -16.03268], [18.05583, -16.02164], [18.05599, -16.01957], [18.06142, -16.00523], [18.0702, -15.9913], [18.0741, -15.9851], [18.0755, -15.9832], [18.076, -15.9827], [18.0771, -15.9823], [18.0784, -15.9821], [18.0777, -15.9771], [18.0773, -15.9746], [18.074, -15.9752], [18.07215, -15.97558], [18.0709, -15.9755], [18.0702, -15.9748], [18.0698, -15.9741], [18.06879, -15.97134], [18.0683, -15.97]]]}, {"n": "Ksar", "w": "Ouest", "poly": [[[18.0791, -15.9652], [18.07065, -15.96899], [18.0683, -15.97], [18.06969, -15.97387], [18.0702, -15.9748], [18.0709, -15.9755], [18.07215, -15.97558], [18.074, -15.9752], [18.0773, -15.9746], [18.0777, -15.977], [18.0784, -15.9774], [18.0788, -15.9769], [18.0797, -15.9764], [18.0814, -15.976], [18.0874, -15.9749], [18.0866, -15.97], [18.0972, -15.968], [18.0979, -15.9684], [18.0988, -15.9682], [18.1002, -15.9756], [18.1043, -15.9748], [18.1086, -15.9714], [18.1111, -15.9719], [18.1192, -15.9752], [18.12787, -15.98012], [18.13136, -15.98115], [18.13271, -15.97262], [18.14269, -15.97478], [18.17494, -15.97697], [18.18067, -15.97618], [18.23581, -15.97867], [18.28937, -15.97579], [18.28671, -15.89123], [18.22941, -15.89146], [18.20264, -15.92031], [18.20025, -15.92289], [18.18854, -15.94617], [18.1234, -15.9519], [18.1215, -15.9469], [18.1199, -15.9445], [18.1209, -15.9437], [18.117, -15.9384], [18.1086, -15.945], [18.106, -15.9471], [18.099, -15.9529], [18.0983, -15.9535], [18.0884, -15.9604], [18.088, -15.961], [18.0791, -15.9652]]]}, {"n": "Riyadh", "w": "Sud", "poly": [[[18.0319, -15.9731], [18.0306, -15.9647], [18.0292, -15.9645], [18.0301, -15.9602], [18.03022, -15.95608], [18.02716, -15.95056], [18.02438, -15.94527], [18.02761, -15.94317], [18.027, -15.94203], [18.0369, -15.93621], [18.01828, -15.9013], [17.98098, -15.84522], [17.93839, -15.84577], [17.90451, -15.84678], [17.90645, -15.98609], [17.92794, -15.98607], [17.93535, -15.98195], [17.95097, -15.97469], [17.96557, -15.97081], [17.96737, -15.97075], [17.97038, -15.97131], [17.9765, -15.9724], [18.0051, -15.9773], [18.0081, -15.9777], [18.0118, -15.9771], [18.0319, -15.9731]]]}, {"n": "Sebkha", "w": "Ouest", "poly": [[[18.0784, -15.9821], [18.0771, -15.9823], [18.076, -15.9827], [18.0755, -15.9832], [18.0741, -15.9851], [18.0702, -15.9913], [18.06142, -16.00523], [18.05599, -16.01957], [18.05583, -16.02164], [18.06611, -16.03268], [18.09778, -16.0337], [18.0978, -16.0285], [18.0976, -16.0269], [18.0975, -16.0259], [18.0973, -16.024], [18.0973, -16.0221], [18.0972, -16.0188], [18.0899, -16.0079], [18.0857, -16.0017], [18.085, -16.0005], [18.0845, -15.9992], [18.0843, -15.9983], [18.0841, -15.9971], [18.0841, -15.9955], [18.0843, -15.9939], [18.0855, -15.9902], [18.0867, -15.9863], [18.0844, -15.9859], [18.0824, -15.9853], [18.0815, -15.985], [18.0806, -15.9844], [18.0802, -15.9841], [18.0797, -15.9839], [18.0788, -15.9833], [18.0786, -15.983], [18.0784, -15.9821]]]}, {"n": "Tevragh Zein", "w": "Ouest", "poly": [[[18.0777, -15.977], [18.0784, -15.9821], [18.0786, -15.983], [18.0788, -15.9833], [18.0797, -15.9839], [18.0802, -15.9841], [18.0806, -15.9844], [18.0815, -15.985], [18.0824, -15.9853], [18.0844, -15.9859], [18.0867, -15.9863], [18.0855, -15.9902], [18.0843, -15.9939], [18.0841, -15.9955], [18.0841, -15.9971], [18.0843, -15.9983], [18.0845, -15.9992], [18.085, -16.0005], [18.0857, -16.0017], [18.0899, -16.0079], [18.0972, -16.0188], [18.0973, -16.0221], [18.0973, -16.024], [18.0975, -16.0259], [18.0976, -16.0269], [18.0978, -16.0285], [18.09778, -16.0337], [18.1764, -16.0448], [18.18198, -16.04505], [18.23899, -16.05337], [18.28886, -16.05133], [18.28937, -15.97579], [18.23581, -15.97867], [18.18067, -15.97618], [18.17494, -15.97697], [18.1607, -15.97578], [18.14269, -15.97478], [18.13271, -15.97262], [18.13136, -15.98115], [18.12787, -15.98012], [18.1192, -15.9752], [18.1111, -15.9719], [18.1086, -15.9714], [18.1043, -15.9748], [18.1002, -15.9756], [18.0988, -15.9682], [18.0979, -15.9684], [18.0972, -15.968], [18.0866, -15.97], [18.0874, -15.9749], [18.0814, -15.976], [18.0797, -15.9764], [18.0788, -15.9769], [18.0784, -15.9774], [18.0777, -15.977]]]}, {"n": "Teyarett", "w": "Nord", "poly": [[[18.1414, -15.9179], [18.1383, -15.9212], [18.1366, -15.9228], [18.1332, -15.9257], [18.1312, -15.9272], [18.1297, -15.9286], [18.117, -15.9384], [18.1209, -15.9437], [18.1199, -15.9445], [18.1215, -15.9469], [18.1234, -15.9519], [18.1769, -15.947], [18.18854, -15.94617], [18.20025, -15.92289], [18.21931, -15.90235], [18.22941, -15.89146], [18.19219, -15.8921], [18.17765, -15.89235], [18.17224, -15.89246], [18.17096, -15.89154], [18.16104, -15.89781], [18.1414, -15.9179]]]}, {"n": "Toujounine", "w": "Nord", "poly": [[[18.02716, -15.95056], [18.03022, -15.95608], [18.02892, -15.95373], [18.03966, -15.94713], [18.05027, -15.94097], [18.05207, -15.93994], [18.06169, -15.93696], [18.0623, -15.9385], [18.071, -15.9358], [18.0734, -15.935], [18.0838, -15.93328], [18.0873, -15.9327], [18.09199, -15.92811], [18.0963, -15.9232], [18.10982, -15.91293], [18.1416, -15.8888], [18.14229, -15.88433], [18.1447, -15.87826], [18.15016, -15.87053], [18.08214, -15.82598], [18.05874, -15.84422], [17.98063, -15.84521], [18.01828, -15.9013], [18.0369, -15.93621], [18.027, -15.94203], [18.02761, -15.94317], [18.02438, -15.94527], [18.02716, -15.95056]]]}], "ref": [], "vierge": 1, "envoi": {"url": "https://script.google.com/macros/s/AKfycbw_lmbpJb3Dge05x1JPKNL4RxzaEs0AvjBVgyRLBFvThMTS4z3V1eWhqdui9EYwQgLR/exec", "code": "CAISSON16M3_NKC"}}</script>
+<script>
+/* ===== Exports sans internet : Excel (.xlsx), Shapefile (.zip pour ArcGIS), communs au téléphone et au PC ===== */
+var CHAMPS=[["CODE","C",20],["NOM","C",80],["COMMUNE","C",30],["WILAYA","C",12],["STATUT","C",12],["LAT","N",13,7],["LON","N",13,7],["PRECIS_M","N",7,1],["SRC_POS","C",24],["NB_CAIS","N",4,0],["NUMEROS","C",160],["FREQ","C",40],["NB_PHOTO","N",3,0],["PHOTO1","C",80],["PHOTO2","C",80],["PHOTO3","C",80],["REMARQUE","C",200],["DATE","C",20],["AGENT","C",40],["REF","C",40],["ECART_M","N",8,1]];
+var CHAMPS_XL=["Code","Nom / repère","Commune","Wilaya","Statut","Latitude","Longitude","Précision GPS (m)","Source position","Nombre de caissons","Numéros des caissons","Fréquence de collecte (approx.)","Nb photos","Photo 1","Photo 2","Photo 3","Remarque","Date","Agent","Point du référentiel","Écart avec le référentiel (m)"];
+function nomPhoto(code,i){return "photos/"+String(code).replace(/[^\w\-]+/g,"_")+"_"+(i+1)+".jpg";}
+/* une ligne par point : x = {code,nom,com,w,st,lat,lon,acc,src,nb,nums,freq,photos(n ou liste),rem,le,agent,ref,ecart} */
+function ligneExp(x){var np=typeof x.photos==="number"?x.photos:(x.photos||[]).length;
+  return [x.code,x.nom||"",x.com||"",x.w||"",x.st==="absent"?"absent":x.neuf?"nouveau":"présent",x.lat,x.lon,x.acc==null?"":x.acc,x.src||"",x.st==="absent"?0:(x.nb||0),(x.nums||[]).filter(function(n){return n;}).join(" / "),x.freq||"",np,
+    np>0?nomPhoto(x.code,0):"",np>1?nomPhoto(x.code,1):"",np>2?nomPhoto(x.code,2):"",(x.rem||"").replace(/\s+/g," "),x.le||"",x.agent||"",x.ref||"",x.ecart==null?"":x.ecart];}
+var CRC=(function(){var t=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u){var c=0xFFFFFFFF;for(var i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function u8(s){return new TextEncoder().encode(s);}
+var DOSD=(function(){var t=new Date();return ((t.getFullYear()-1980)<<9)|((t.getMonth()+1)<<5)|t.getDate();})();
+function zip(fs){var parts=[],cd=[],off=0;fs.forEach(function(f){var n=u8(f.n),d=typeof f.d==="string"?u8(f.d):f.d,c=crc32(d),h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(12,DOSD,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,n.length,true);
+    parts.push(new Uint8Array(h.buffer),n,d);var e=new DataView(new ArrayBuffer(46));e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(8,0x0800,true);e.setUint16(14,DOSD,true);e.setUint32(16,c,true);e.setUint32(20,d.length,true);e.setUint32(24,d.length,true);e.setUint16(28,n.length,true);e.setUint32(42,off,true);
+    cd.push(new Uint8Array(e.buffer),n);off+=30+n.length+d.length;});
+  var t=cd.reduce(function(s,a){return s+a.length;},0),z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,fs.length,true);z.setUint16(10,fs.length,true);z.setUint32(12,t,true);z.setUint32(16,off,true);
+  return new Blob(parts.concat(cd,[new Uint8Array(z.buffer)]),{type:"application/zip"});}
+function xmlE(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,"");}
+function colL(i){var s="";i++;while(i){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26;}return s;}
+function feuille(lignes){return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+lignes.map(function(l,r){return '<row r="'+(r+1)+'">'+l.map(function(v,c){var ref=colL(c)+(r+1);
+  return typeof v==="number"&&isFinite(v)?'<c r="'+ref+'"><v>'+v+'</v></c>':(v===""||v==null?"":'<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+xmlE(v)+'</t></is></c>');}).join("")+"</row>";}).join("")+"</sheetData></worksheet>";}
+function xlsx(feuilles){var ns='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  var f=[{n:"[Content_Types].xml",d:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+
+      feuilles.map(function(x,i){return '<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';}).join("")+"</Types>"},
+    {n:"_rels/.rels",d:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {n:"xl/workbook.xml",d:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook '+ns+'><sheets>'+feuilles.map(function(x,i){return '<sheet name="'+xmlE(x.nom)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>';}).join("")+"</sheets></workbook>"},
+    {n:"xl/_rels/workbook.xml.rels",d:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+feuilles.map(function(x,i){return '<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>';}).join("")+"</Relationships>"}];
+  feuilles.forEach(function(x,i){f.push({n:"xl/worksheets/sheet"+(i+1)+".xml",d:feuille(x.l)});});
+  var b=zip(f);return new Blob([b],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});}
+function parCommune(pts){var c={};pts.forEach(function(x){var k=x.com||"?";c[k]=c[k]||{p:0,n:0,nv:0,ab:0};if(x.st==="absent")c[k].ab++;else{c[k].p++;c[k].n+=(+x.nb||0);if(x.neuf)c[k].nv++;}});return c;}
+function excelInv(pts,nom){var c=parCommune(pts),k=Object.keys(c).sort(),T={p:0,n:0,nv:0,ab:0};k.forEach(function(m){["p","n","nv","ab"].forEach(function(z){T[z]+=c[m][z];});});
+  return xlsx([{nom:"Points",l:[CHAMPS_XL].concat(pts.map(ligneExp))},{nom:"Par commune",l:[["Commune","Points avec caissons","Caissons 16 m³","dont nouveaux points","Points absents (plus de caisson)"]].concat(k.map(function(m){return [m,c[m].p,c[m].n,c[m].nv,c[m].ab];}),[["TOTAL",T.p,T.n,T.nv,T.ab]])}]);}
+/* Shapefile points WGS84 (EPSG:4326) : .shp .shx .dbf .prj .cpg (+ photos/) */
+function dbfTxt(v,n){var b=u8(String(v==null?"":v)),o=new Uint8Array(n).fill(32),k=0,i=0;while(i<b.length){var l=b[i]<0x80?1:b[i]<0xE0?2:b[i]<0xF0?3:4;if(k+l>n)break;for(var j=0;j<l;j++)o[k++]=b[i+j];i+=l;}return o;}
+function dbfNum(v,n,d){var s=(v===""||v==null||!isFinite(+v))?"":(+v).toFixed(d);if(s.length>n)s=s.slice(0,n);return u8(new Array(n-s.length+1).join(" ")+s);}
+function shpFichiers(pts,base){var N=pts.length,lg=pts.map(ligneExp),bx=[180,90,-180,-90];pts.forEach(function(p){bx=[Math.min(bx[0],p.lon),Math.min(bx[1],p.lat),Math.max(bx[2],p.lon),Math.max(bx[3],p.lat)];});if(!N)bx=[0,0,0,0];
+  function ent(len){var h=new DataView(new ArrayBuffer(100));h.setInt32(0,9994,false);h.setInt32(24,len/2,false);h.setInt32(28,1000,true);h.setInt32(32,1,true);h.setFloat64(36,bx[0],true);h.setFloat64(44,bx[1],true);h.setFloat64(52,bx[2],true);h.setFloat64(60,bx[3],true);return h;}
+  var shp=new DataView(new ArrayBuffer(100+N*28)),shx=new DataView(new ArrayBuffer(100+N*8)),a=new Uint8Array(ent(100+N*28).buffer),b=new Uint8Array(ent(100+N*8).buffer);
+  new Uint8Array(shp.buffer).set(a);new Uint8Array(shx.buffer).set(b);
+  pts.forEach(function(p,i){var o=100+i*28;shp.setInt32(o,i+1,false);shp.setInt32(o+4,10,false);shp.setInt32(o+8,1,true);shp.setFloat64(o+12,p.lon,true);shp.setFloat64(o+20,p.lat,true);shx.setInt32(100+i*8,o/2,false);shx.setInt32(104+i*8,10,false);});
+  var rl=1+CHAMPS.reduce(function(s,c){return s+c[2];},0),hl=32+32*CHAMPS.length+1,dbf=new Uint8Array(hl+rl*N+1),dv=new DataView(dbf.buffer),t=new Date();
+  dbf[0]=3;dbf[1]=t.getFullYear()-1900;dbf[2]=t.getMonth()+1;dbf[3]=t.getDate();dv.setUint32(4,N,true);dv.setUint16(8,hl,true);dv.setUint16(10,rl,true);dbf[29]=0;
+  CHAMPS.forEach(function(c,i){var o=32+32*i;dbf.set(u8(c[0]),o);dbf[o+11]=c[1].charCodeAt(0);dbf[o+16]=c[2];dbf[o+17]=c[3]||0;});dbf[hl-1]=13;
+  lg.forEach(function(l,r){var o=hl+r*rl;dbf[o]=32;o++;CHAMPS.forEach(function(c,i){dbf.set(c[1]==="N"?dbfNum(l[i],c[2],c[3]):dbfTxt(l[i],c[2]),o);o+=c[2];});});dbf[hl+rl*N]=26;
+  var prj='GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",SPHEROID["WGS_1984",6378137.0,298.257223563]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]]';
+  return [{n:base+".shp",d:new Uint8Array(shp.buffer)},{n:base+".shx",d:new Uint8Array(shx.buffer)},{n:base+".dbf",d:dbf},{n:base+".prj",d:prj},{n:base+".cpg",d:"UTF-8"}];}
+function b64u8(d){var s=atob(String(d).split(",")[1]||""),o=new Uint8Array(s.length);for(var i=0;i<s.length;i++)o[i]=s.charCodeAt(i);return o;}
+function shpZip(pts,base){var f=shpFichiers(pts,base);pts.forEach(function(p){if(Array.isArray(p.photos))p.photos.forEach(function(ph,i){if(i<3&&ph&&ph.d)f.push({n:nomPhoto(p.code,i),d:b64u8(ph.d)});});});return zip(f);}
+function dlBlob(nom,b){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=nom;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},500);}
+
+var P=JSON.parse(document.getElementById("donnees").textContent),K="arma_inv16_"+P.id,R={},cur=null,photos=[],st="",pos=null,moi=null,wid=null,fx=[],tm=null;
+function $(i){return document.getElementById(i);}function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function vue(v){["vAcc","vListe","vFiche"].forEach(function(x){$(x).classList.toggle("hid",x!==v);});window.scrollTo(0,0);setTimeout(function(){if(map)map.invalidateSize();if(fmap)fmap.invalidateSize();},80);}
+$("titre").textContent="Inventaire caissons 16 m³ · wilaya "+P.wilaya;
+/* stockage sur le téléphone (IndexedDB, sinon localStorage) */
+var db=null;function ouvrirDB(cb){try{var r=indexedDB.open("arma_inv16",1);r.onupgradeneeded=function(){r.result.createObjectStore("f");};r.onsuccess=function(){db=r.result;cb();};r.onerror=function(){cb();};}catch(e){cb();}}
+function lireTout(cb){if(!db){try{R=JSON.parse(localStorage.getItem(K)||"{}");}catch(e){}return cb();}var t=db.transaction("f").objectStore("f").get(K);t.onsuccess=function(){R=t.result||{};cb();};t.onerror=function(){cb();};}
+function garder(){if(db){db.transaction("f","readwrite").objectStore("f").put(R,K);}else{try{localStorage.setItem(K,JSON.stringify(R));}catch(e){alert("Mémoire pleine : enregistrez une copie puis envoyez au bureau.");}}}
+try{$("nom").value=localStorage.getItem("arma_inv16_nom")||"";}catch(e){}
+$("com").innerHTML='<option value="">— choisir —</option>'+P.coms.map(function(c){var n=P.ref.filter(function(p){return p.com===c;}).length;return '<option value="'+esc(c)+'">'+esc(c)+(P.vierge?"":" ("+n+" points connus)")+"</option>";}).join("");
+$("fCom").innerHTML=P.coms.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+"</option>";}).join("")+'<option value="Hors limite">Hors limite</option>';
+/* cartes (facultatives si le réseau est faible) */
+var SAT="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",map=null,G=null,GM=null,fmap=null,fM=null,fR=null,fF=null;
+try{map=L.map("map").setView([18.05,-15.95],13);L.tileLayer(SAT,{maxZoom:21,maxNativeZoom:19,attribution:"Esri"}).addTo(map);G=L.layerGroup().addTo(map);GM=L.layerGroup().addTo(map);
+  (P.lim||[]).forEach(function(c){L.polygon(c.poly,{color:"#facc15",weight:2,fill:false,interactive:false}).addTo(map);});}catch(e){map=null;$("map").style.display="none";}
+function C(){return $("com").value;}
+function dist(a,b,c,d){var r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)*r/2),y=(c-a)*r;return 6371000*Math.sqrt(x*x+y*y);}
+function dansPoly(la,lo,rings){var o=false;rings.forEach(function(r){for(var i=0,j=r.length-1;i<r.length;j=i++){var a=r[i],b=r[j];if((a[1]>lo)!==(b[1]>lo)&&la<(b[0]-a[0])*(lo-a[1])/(b[1]-a[1])+a[0])o=!o;}});return o;}
+function communeDe(la,lo){var c=(P.lim||[]).filter(function(c){return dansPoly(la,lo,c.poly);})[0];return c?c.n:"";}
+var REFID={};P.ref.forEach(function(p){REFID[p.id]=1;});
+function pointsC(){var l=P.ref.filter(function(p){return p.com===C();}).map(function(p){return {id:p.id,p:p};});
+  Object.keys(R).forEach(function(id){var r=R[id];if(!REFID[id]&&r.com===C())l.push({id:id,p:null});});return l;}
+function etat(x){var r=R[x.id];return !r?"att":r.neuf?"nv":r.st==="absent"?"non":"ok";}
+function lib(x){var r=R[x.id];return (r&&r.nom)||(x.p&&(x.p.lib||x.p.code))||r&&r.code||"";}
+function resume(){var l=Object.keys(R).map(function(k){return R[k];}),c=parCommune(l),T={p:0,n:0,nv:0,ab:0},k=Object.keys(c).sort();k.forEach(function(m){["p","n","nv","ab"].forEach(function(z){T[z]+=c[m][z];});});
+  var fait=pointsC().filter(function(x){return R[x.id];}).length,tot=pointsC().length;
+  $("pr").textContent=C()?C()+" · "+(P.vierge?tot+" point(s) relevé(s)":fait+" / "+tot+" points faits"):"";
+  $("resume").innerHTML="<b style='font-size:17px'>Total : "+T.n+" caisson"+(T.n>1?"s":"")+" 16 m³</b> sur "+T.p+" point"+(T.p>1?"s":"")+(T.nv?" (dont "+T.nv+" nouveau"+(T.nv>1?"x":"")+")":"")+(T.ab?" · "+T.ab+" absent"+(T.ab>1?"s":""):"")+
+   (k.length&&P.vierge?"<table style='margin-top:8px'><tr><th>Commune</th><th class='n'>Points</th><th class='n'>Caissons</th></tr>"+k.map(function(m){return "<tr><td>"+esc(m)+"</td><td class='n'>"+c[m].p+"</td><td class='n'><b>"+c[m].n+"</b></td></tr>";}).join("")+"<tr class='tot'><td>TOTAL</td><td class='n'>"+T.p+"</td><td class='n'>"+T.n+"</td></tr></table>":k.length?"<table style='margin-top:8px'><tr><th>Commune</th><th class='n'>Points</th><th class='n'>Caissons</th><th class='n'>Nouveaux</th><th class='n'>Absents</th></tr>"+k.map(function(m){return "<tr><td>"+esc(m)+"</td><td class='n'>"+c[m].p+"</td><td class='n'><b>"+c[m].n+"</b></td><td class='n'>"+c[m].nv+"</td><td class='n'>"+c[m].ab+"</td></tr>";}).join("")+"<tr class='tot'><td>TOTAL</td><td class='n'>"+T.p+"</td><td class='n'>"+T.n+"</td><td class='n'>"+T.nv+"</td><td class='n'>"+T.ab+"</td></tr></table>":"<div class='info'>Aucun point enregistré pour l’instant.</div>");}
+function liste(){var l=pointsC(),f=$("filt").value;if(f)l=l.filter(function(x){return f==="att"?!R[x.id]:!!R[x.id];});
+  if(moi)l.sort(function(a,b){var A=R[a.id]||a.p,B=R[b.id]||b.p;return dist(moi[0],moi[1],A.lat,A.lon)-dist(moi[0],moi[1],B.lat,B.lon);});
+  $("liste").innerHTML=l.map(function(x){var r=R[x.id],q=r||x.p,e=etat(x);return '<div class="pt" data-id="'+esc(x.id)+'"><b class="n '+e+'">'+(r&&r.st!=="absent"?r.nb:e==="non"?"✕":"?")+'</b><div class="t"><b>'+esc(lib(x)||"(sans nom)")+"</b><small>"+
+    (r?(r.neuf?"➕ nouveau · ":"")+(r.st==="absent"?"❌ absent":"✅ "+r.nb+" caisson(s)")+" · ± "+(r.acc==null?"?":r.acc)+" m · "+esc(r.le)+(r.env?" · ☁️ reçu":" · ⏳ à envoyer"):"à vérifier · "+(x.p.nb||1)+" caisson(s) au référentiel")+
+    (moi?" · à "+Math.round(dist(moi[0],moi[1],q.lat,q.lon))+" m":"")+"</small></div><span>›</span></div>";}).join("")||"<div class='info'>"+(P.vierge?"Aucun point pour l’instant : placez-vous à côté d’un caisson et appuyez sur ➕ Ajouter un caisson ici.":"Aucun point.")+"</div>";
+  $("liste").querySelectorAll(".pt").forEach(function(d){d.onclick=function(){fiche(d.dataset.id);};});
+  majSync();resume();if(!map)return;
+  G.clearLayers();var b=[];pointsC().forEach(function(x){var r=R[x.id],q=r||x.p,e=etat(x);b.push([q.lat,q.lon]);
+    if(r&&x.p&&r.st!=="absent"&&dist(r.lat,r.lon,x.p.lat,x.p.lon)>3)L.polyline([[x.p.lat,x.p.lon],[r.lat,r.lon]],{color:"#f97316",weight:2,dashArray:"4 4"}).addTo(G);
+    L.marker([q.lat,q.lon],{icon:L.divIcon({className:"",html:'<div class="cm '+e+'" style="width:24px;height:24px">'+(r&&r.st!=="absent"?r.nb:e==="non"?"✕":"")+"</div>",iconSize:[24,24],iconAnchor:[12,12]})}).on("click",function(){fiche(x.id);}).addTo(G);});
+  if(b.length&&!map._f){map.fitBounds(b,{padding:[25,25],maxZoom:17});map._f=1;}}
+$("filt").onchange=liste;
+$("bGo").onclick=function(){var m=!$("nom").value.trim()?"Écrivez votre nom.":!C()?"Choisissez la commune.":"";
+  if(m){$("eAcc").textContent=m;$("eAcc").style.display="block";alert(m);return;}$("eAcc").style.display="none";try{localStorage.setItem("arma_inv16_nom",$("nom").value.trim());}catch(e){}
+  if(map)map._f=0;vue("vListe");$("filt").style.display=P.vierge?"none":"";liste();
+  if(map&&!pointsC().length){var c=(P.lim||[]).filter(function(x){return x.n===C();})[0];if(c){try{map.fitBounds(L.polygon(c.poly).getBounds(),{padding:[10,10]});}catch(e){}}}};
+$("bCom").onclick=function(){vue("vAcc");};
+if(location.protocol!=="https:")$("avert").classList.remove("hid");
+$("bMoi").onclick=function(){if(!navigator.geolocation){alert("Position non disponible.");return;}var bt=this;bt.textContent="⏳ …";
+  navigator.geolocation.getCurrentPosition(function(g){moi=[g.coords.latitude,g.coords.longitude];if(map){GM.clearLayers();L.circleMarker(moi,{radius:9,color:"#fff",weight:3,fillColor:"#2563eb",fillOpacity:1}).addTo(GM);map.setView(moi,18);}bt.textContent="📍 Ma position";liste();},
+   function(){bt.textContent="📍 Ma position";alert("Position refusée ou indisponible : activez la localisation.");},{enableHighAccuracy:true,timeout:15000,maximumAge:0});};
+["fNav","fNav2"].forEach(function(k){$(k).onclick=function(ev){var w=null;try{w=window.open(this.href,"_blank");}catch(e){}ev.preventDefault();if(!w)location.href=this.href;};});
+/* ===== fiche ===== */
+var seq=0;try{seq=+localStorage.getItem("arma_inv16_seq")||0;}catch(e){}
+function initiales(){return ($("nom").value.trim().split(/\s+/).map(function(w){return w[0]||"";}).join("").toUpperCase().replace(/[^A-Z]/g,"")||"X").slice(0,3);}
+function nouveau(){seq++;try{localStorage.setItem("arma_inv16_seq",seq);}catch(e){}var c=(C()||"NKC").replace(/[^A-Za-z]/g,"").slice(0,3).toUpperCase();
+  var id="INV16-N-"+initiales()+"-"+Date.now().toString(36);return {id:id,code:c+"-"+initiales()+"-"+("00"+seq).slice(-3)};}
+function fiche(id,neuf){stopMes();var x=P.ref.filter(function(p){return p.id===id;})[0]||null,r=R[id]||null;
+  if(neuf){cur={id:neuf.id,code:neuf.code,ref:null,neuf:1};r=null;}else cur={id:id,code:r?r.code:(x?x.code:id),ref:x,neuf:!x};
+  st=r?r.st:(cur.neuf?"present":"");photos=r?(r.photos||[]).slice():[];pos=r&&r.lat!=null?{lat:r.lat,lon:r.lon,acc:r.acc,n:r.n,src:r.src}:null;fx=[];
+  $("fInfo").innerHTML=cur.ref?"<b style='font-size:18px'>"+esc(cur.ref.lib||cur.ref.code)+"</b><br>Point du référentiel · "+esc(cur.ref.com)+" · <b>"+(cur.ref.nb||1)+" caisson(s)</b> enregistré(s)<br>Position enregistrée : "+cur.ref.lat.toFixed(6)+", "+cur.ref.lon.toFixed(6):
+    "<b style='font-size:18px'>📍 Point "+esc(cur.code)+"</b><br>"+(P.vierge?"Relevé du caisson 16 m³.":"Caisson pas encore dans le référentiel.");
+  $("fNavs").classList.toggle("hid",!cur.ref);if(cur.ref){$("fNav").href="https://www.google.com/maps/search/?api=1&query="+cur.ref.lat+","+cur.ref.lon;$("fNav2").href="https://maps.apple.com/?ll="+cur.ref.lat+","+cur.ref.lon+"&q="+encodeURIComponent(cur.ref.lib||cur.ref.code);}
+  $("fStB").classList.toggle("hid",!cur.ref);$("bDel").classList.toggle("hid",!(cur.neuf&&r));
+  $("fNom").value=r?r.nom||"":(cur.ref?cur.ref.lib||"":"");$("fCom").value=r?r.com:(cur.ref?cur.ref.com:C());$("fNb").value=r?(r.nb||""):(cur.ref&&cur.ref.nb?cur.ref.nb:"");
+  $("fFreq").value=r?r.freq||"":"";$("fRem").value=r?r.rem||"":"";nums(r?r.nums||[]:[]);majSt();phs();afficherPos();$("eF").style.display="none";vue("vFiche");
+  setTimeout(function(){carteFiche();if(!pos&&st!=="absent")mesurer();},120);}
+function majSt(){document.querySelectorAll("#fSt button").forEach(function(b){b.classList.toggle("on",b.dataset.v===st);});$("fDet").classList.toggle("hid",st==="absent");}
+document.querySelectorAll("#fSt button").forEach(function(b){b.onclick=function(){st=b.dataset.v;majSt();if(st==="present"&&!pos)mesurer();};});
+function nums(v){var n=Math.min(30,Math.max(0,+$("fNb").value||0)),h="";for(var i=0;i<n;i++)h+='<label>N° du caisson '+(i+1)+'</label><input class="num" value="'+esc(v[i]||"")+'" placeholder="numéro peint sur le caisson (ou « sans numéro »)">';$("fNums").innerHTML=h;}
+$("fNb").oninput=function(){nums([].map.call(document.querySelectorAll(".num"),function(x){return x.value;}));};
+function phs(){$("fPhs").innerHTML=photos.map(function(p,i){return '<div><img src="'+p.d+'"><span>'+esc(p.le)+'</span><button data-i="'+i+'">×</button></div>';}).join("");
+  $("fPhs").querySelectorAll("button").forEach(function(b){b.onclick=function(){photos.splice(+b.dataset.i,1);phs();};});}
+function quand(d){return d.toLocaleDateString("fr-FR")+" "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});}
+$("fPh").onchange=function(){[].forEach.call(this.files,function(f){var le=quand(new Date(f.lastModified||Date.now())),fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+  photos.push({d:c.toDataURL("image/jpeg",.72),le:le});phs();};im.src=fr.result;};fr.readAsDataURL(f);});this.value="";};
+/* ===== position précise : plusieurs mesures GPS, on garde les meilleures (moyenne pondérée) ===== */
+function classeP(a){return a==null?"":a<=5?"pv":a<=10?"po":"pr";}
+function afficherPos(live){var v=$("gV"),p=$("gP"),i=$("gI");
+  if(!pos){v.textContent=live||"— pas encore mesuré —";p.textContent="";p.className="p";i.textContent="";return;}
+  v.textContent=pos.lat.toFixed(6)+", "+pos.lon.toFixed(6);
+  if(pos.src==="carte"){p.className="p pv";p.textContent="📌 placé sur l’image satellite";}else{p.className="p "+classeP(pos.acc);p.textContent="Précision ± "+pos.acc+" m · "+pos.n+" mesure"+(pos.n>1?"s":"")+" · "+(pos.acc<=5?"excellente ✔":pos.acc<=10?"correcte (attendez encore si possible)":"faible : attendez, éloignez-vous des murs");}
+  var e=cur&&cur.ref?Math.round(dist(pos.lat,pos.lon,cur.ref.lat,cur.ref.lon)):null;
+  i.innerHTML=(live?esc(live)+"<br>":"")+(e!=null?"Écart avec la position du référentiel : <b>"+e+" m</b>"+(e>30?" ⚠️ (position corrigée)":""):"");}
+function calc(){var b=Math.min.apply(null,fx.map(function(f){return f[2];})),lim=Math.max(b*1.5,b+1.5),k=fx.filter(function(f){return f[2]<=lim;}),sw=0,la=0,lo=0;
+  k.forEach(function(f){var w=1/(f[2]*f[2]);sw+=w;la+=f[0]*w;lo+=f[1]*w;});return {lat:+(la/sw).toFixed(7),lon:+(lo/sw).toFixed(7),acc:Math.round(b*10)/10,n:k.length,src:"GPS"};}
+function mesurer(){if(!navigator.geolocation||!window.isSecureContext){afficherPos("GPS indisponible : ouvrez le lien https. Placez le point sur la carte.");return;}
+  stopMes();fx=[];var t0=Date.now();$("bMes").disabled=true;$("bMes").textContent="📡 Mesure…";$("bStop").disabled=false;
+  var vivant=function(){afficherPos("⏳ mesure en cours… "+Math.round((Date.now()-t0)/1000)+" s · restez immobile près du caisson");};vivant();tk=setInterval(vivant,1000);
+  wid=navigator.geolocation.watchPosition(function(g){var c=g.coords;if(c.accuracy>60)return;fx.push([c.latitude,c.longitude,c.accuracy]);pos=calc();vivant();carteFiche();
+      var bons=fx.filter(function(f){return f[2]<=5;}).length;if(bons>=8||Date.now()-t0>45000)stopMes();},
+    function(e){afficherPos(e.code===1?"Localisation refusée : autorisez-la dans le navigateur.":"Pas de signal GPS : sortez à découvert.");stopMes();},{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+  tm=setTimeout(stopMes,60000);}
+var tk=null;function stopMes(){if(tk)clearInterval(tk);tk=null;if(wid!=null){try{navigator.geolocation.clearWatch(wid);}catch(e){}}wid=null;if(tm)clearTimeout(tm);tm=null;$("bMes").disabled=false;$("bMes").textContent=pos?"📡 Re-mesurer":"📡 Mesurer";$("bStop").disabled=true;if(cur)afficherPos();}
+$("bMes").onclick=mesurer;$("bStop").onclick=stopMes;
+function carteFiche(){if(typeof L==="undefined")return;try{if(!fmap){fmap=L.map("fMap",{zoomControl:true}).setView([18.05,-15.95],18);L.tileLayer(SAT,{maxZoom:21,maxNativeZoom:19,attribution:"Esri"}).addTo(fmap);fF=L.layerGroup().addTo(fmap);clicCarte();}
+  fF.clearLayers();if(fM){fmap.removeLayer(fM);fM=null;}
+  if(cur.ref)L.circleMarker([cur.ref.lat,cur.ref.lon],{radius:7,color:"#fff",weight:2,fillColor:"#94a3b8",fillOpacity:1}).bindTooltip("position du référentiel").addTo(fF);
+  fx.slice(-40).forEach(function(f){L.circleMarker([f[0],f[1]],{radius:2,color:"#f6c75a",weight:1,fillOpacity:.8}).addTo(fF);});
+  var c=pos?[pos.lat,pos.lon]:cur.ref?[cur.ref.lat,cur.ref.lon]:moi;if(!c)return;
+  if(pos){if(pos.acc&&pos.src!=="carte")L.circle(c,{radius:pos.acc,color:"#2563eb",weight:1,fillOpacity:.12,interactive:false}).addTo(fF);
+    fM=L.marker(c,{draggable:true,icon:L.divIcon({className:"",html:'<div style="width:22px;height:22px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 2px #2563eb,0 2px 6px #000a"></div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(fmap);fM.on("dragend",function(){stopMes();var q=fM.getLatLng();pos={lat:+q.lat.toFixed(7),lon:+q.lng.toFixed(7),acc:null,n:0,src:"carte"};var cm=communeDe(pos.lat,pos.lon);if(cm)$("fCom").value=cm;afficherPos();carteFiche();});
+    var cm=communeDe(pos.lat,pos.lon);if(cm&&pos.src!=="carte")$("fCom").value=cm;}
+  fmap.setView(c,Math.max(fmap.getZoom(),18));fmap.invalidateSize();}catch(e){}}
+/* placer à la main si pas de GPS : toucher la carte */
+function clicCarte(){if(!fmap||fmap._clic)return;fmap._clic=1;fmap.on("click",function(e){if(pos&&pos.src!=="carte")return;stopMes();pos={lat:+e.latlng.lat.toFixed(7),lon:+e.latlng.lng.toFixed(7),acc:null,n:0,src:"carte"};var cm=communeDe(pos.lat,pos.lon);if(cm)$("fCom").value=cm;afficherPos();carteFiche();});}
+$("bSave").onclick=function(){var e=$("eF"),err="",nb=+$("fNb").value||0;
+  if(!st)err="Répondez : le caisson est-il là ?";else if(st==="present"&&!pos)err="Mesurez la position (📡) ou placez le point sur la carte.";else if(st==="present"&&!(nb>0))err="Indiquez le nombre de caissons.";
+  else if(st==="present"&&!$("fFreq").value)err="Choisissez la fréquence de collecte (ou « Ne sait pas »).";else if(!photos.length)err="Ajoutez au moins une photo.";
+  if(err){e.textContent=err;e.style.display="block";e.scrollIntoView({block:"center"});return;}
+  if(st==="present"&&pos.src!=="carte"&&pos.acc>15&&!confirm("Précision faible (± "+pos.acc+" m). Enregistrer quand même ?\n(Annuler = continuer la mesure)")){mesurer();return;}
+  stopMes();e.style.display="none";var q=pos||(cur.ref?{lat:cur.ref.lat,lon:cur.ref.lon,acc:null,n:0,src:"référentiel"}:null);
+  R[cur.id]={code:cur.code,nom:$("fNom").value.trim(),com:$("fCom").value,w:P.wilaya,neuf:cur.neuf&&!P.vierge?1:0,st:st||"present",lat:q.lat,lon:q.lon,acc:q.acc,n:q.n,src:q.src,
+    nb:st==="absent"?0:nb,nums:st==="absent"?[]:[].map.call(document.querySelectorAll(".num"),function(x){return x.value.trim();}),freq:st==="absent"?"":$("fFreq").value,
+    rem:$("fRem").value.trim(),photos:photos,le:quand(new Date()),ts:Date.now(),agent:$("nom").value.trim(),ctrl:$("nom").value.trim(),
+    ref:cur.ref?(cur.ref.lib||cur.ref.code):"",ref_lat:cur.ref?cur.ref.lat:null,ref_lon:cur.ref?cur.ref.lon:null,ecart:cur.ref&&q?Math.round(dist(q.lat,q.lon,cur.ref.lat,cur.ref.lon)*10)/10:null,env:0};
+  garder();envoyer(cur.id);
+  var l=pointsC().filter(function(x){return !R[x.id]&&x.p;});if(moi)l.sort(function(a,b){return dist(moi[0],moi[1],a.p.lat,a.p.lon)-dist(moi[0],moi[1],b.p.lat,b.p.lon);});
+  if(l[0]&&confirm("✔ Enregistré. Point suivant : « "+(l[0].p.lib||l[0].p.code)+" » ?"))fiche(l[0].id);else{vue("vListe");liste();}};
+$("bRet").onclick=function(){stopMes();vue("vListe");liste();};
+$("bDel").onclick=function(){if(!confirm("Supprimer ce nouveau point du téléphone ?"))return;var id=cur.id;delete R[id];garder();
+  if(P.envoi)fetch(P.envoi.url,{method:"POST",body:JSON.stringify({code:P.envoi.code,fiche:{id:id,inv:1,supprime:1,code:cur.code,r:{ctrl:$("nom").value.trim(),supprime:1,ts:Date.now()}}})}).catch(function(){});
+  vue("vListe");liste();};
+$("bNv").onclick=function(){var n=nouveau();fiche(null,n);};
+/* ===== copies : HTML / Excel / SHP ===== */
+function mesPts(){return Object.keys(R).map(function(k){var r=R[k];return Object.assign({},r,{agent:r.agent||r.ctrl});});}
+function base(){return "inventaire_c16_"+P.wilaya.toLowerCase()+"_"+(($("nom").value||"x").replace(/\W+/g,"_"))+"_"+new Date().toISOString().slice(0,10);}
+$("xXl").onclick=function(){var l=mesPts();if(!l.length)return alert("Aucun point enregistré.");dlBlob(base()+".xlsx",excelInv(l));};
+$("xShp").onclick=function(){var l=mesPts();if(!l.length)return alert("Aucun point enregistré.");dlBlob(base()+"_shp.zip",shpZip(l,"caissons16_"+P.wilaya.toLowerCase()));alert("Fichier .zip enregistré : dans ArcGIS, décompressez-le puis ajoutez le .shp (les photos sont dans le dossier photos).");};
+$("xHtml").onclick=function(){var l=mesPts();if(!l.length)return alert("Aucun point enregistré.");
+  var h="<!doctype html><meta charset='utf-8'><title>Inventaire caissons 16 m³</title><body style='font-family:Arial;margin:16px'><h2>ARMA · Inventaire caissons 16 m³ · wilaya "+esc(P.wilaya)+"</h2><p>Agent : <b>"+esc($("nom").value)+"</b> · "+l.length+" point(s) · "+quand(new Date())+"</p>"+$("resume").innerHTML+
+   "<script type='application/json' id='inv'>"+JSON.stringify({agent:$("nom").value,wilaya:P.wilaya,pts:l}).replace(/</g,"\\u003c")+"<\/script><table border='1' cellpadding='6' style='border-collapse:collapse;font-size:13px;margin-top:12px'><tr><th>Code</th><th>Nom</th><th>Commune</th><th>Statut</th><th>Coordonnées</th><th>Précision</th><th>Nb</th><th>N°</th><th>Fréquence</th><th>Remarque</th><th>Date</th><th>Photos</th></tr>"+
+   l.map(function(r){return "<tr><td><b>"+esc(r.code)+"</b></td><td>"+esc(r.nom)+"</td><td>"+esc(r.com)+"</td><td>"+(r.st==="absent"?"❌ absent":r.neuf?"➕ nouveau":"✅ présent")+"</td><td><a href='https://www.google.com/maps?q="+r.lat+","+r.lon+"'>"+(+r.lat).toFixed(6)+", "+(+r.lon).toFixed(6)+"</a></td><td>"+(r.acc==null?esc(r.src):"± "+r.acc+" m")+"</td><td>"+(r.nb||"")+"</td><td>"+esc((r.nums||[]).join(", "))+"</td><td>"+esc(r.freq)+"</td><td>"+esc(r.rem)+"</td><td>"+esc(r.le)+"</td><td>"+(r.photos||[]).map(function(f){return "<img src='"+f.d+"' width='150'>";}).join(" ")+"</td></tr>";}).join("")+"</table></body>";
+  dlBlob(base()+".html",new Blob([h],{type:"text/html"}));};
+/* ===== envoi automatique au bureau → application ARMA ===== */
+var enCours={};
+function attente(){return Object.keys(R).filter(function(id){return !R[id].env;});}
+function majSync(){var n=attente().length,t=Object.keys(R).length;
+  $("sync").textContent=!P.envoi?"(envoi automatique non configuré : enregistrez des copies)":t?(n?"⏳ "+n+" fiche(s) pas encore envoyée(s)":"☁️ "+t+" fiche(s) reçue(s) dans l’application ARMA"):"";
+  $("bSync").style.display=P.envoi?"":"none";$("bSync").textContent=n?"☁️ Envoyer au bureau ("+n+" en attente)":"☁️ Tout est envoyé";}
+function envoyer(id,fin){if(!P.envoi||!R[id]||R[id].env||enCours[id]){if(fin)fin();return;}enCours[id]=1;var r=R[id];
+  fetch(P.envoi.url,{method:"POST",body:JSON.stringify({code:P.envoi.code,fiche:{id:id,inv:1,code:r.code,com:r.com,w:r.w,lat:r.lat,lon:r.lon,lot:P.id,r:r}})})
+   .then(function(x){return x.json();}).then(function(j){delete enCours[id];if(j&&j.ok&&R[id]===r){r.env=1;garder();}majSync();if(!$("vListe").classList.contains("hid"))liste();if(fin)fin();})
+   .catch(function(){delete enCours[id];majSync();if(fin)fin();});}
+function envoyerTout(cb){var l=attente(),i=0;(function s(){if(i>=l.length){if(cb)cb();return;}envoyer(l[i++],s);})();}
+$("bSync").onclick=function(){if(!attente().length){alert("Tout est déjà envoyé.");return;}if(!navigator.onLine){alert("Pas de réseau : les fiches restent sur le téléphone.");return;}
+  var b=this;b.textContent="⏳ envoi…";envoyerTout(function(){var n=attente().length;alert(n?n+" fiche(s) pas envoyée(s) : réessayez.":"✔ Tout est dans l’application ARMA.");});};
+window.addEventListener("online",function(){envoyerTout();});
+ouvrirDB(function(){lireTout(function(){majSync();resume();envoyerTout();});});
+</script></body></html>
