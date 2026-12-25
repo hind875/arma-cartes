@@ -1,0 +1,111 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carte du circuit — ARMA</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#f1f5f9;color:#0f172a;display:flex;flex-direction:column}
+header{background:#fff;border-bottom:1px solid #e2e8f0;padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+header h1{font-size:19px;margin:0}header .s{color:#64748b;font-size:13px}header .x{flex-basis:100%;font-size:12.5px;color:#475569}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:8px 16px}
+.grp{display:flex;align-items:center;gap:7px;font-size:13px;color:#475569}.grp>span:first-child{font-weight:600}
+.seg{display:inline-flex;background:#e2e8f0;border-radius:999px;padding:3px}.seg button{border:0;background:transparent;padding:6px 12px;border-radius:999px;cursor:pointer;font-size:12.5px;color:#334155;white-space:nowrap}
+.seg button.on{background:#fff;color:#0f172a;font-weight:700;box-shadow:0 1px 3px #0002}
+.chk label{cursor:pointer;display:inline-flex;gap:5px;align-items:center;font-size:12.5px;color:#334155;margin-right:6px}
+.chk i{display:inline-block;width:16px;height:5px;border-radius:3px}
+.kpi{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 8px}.kpi div{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:7px 12px;min-width:120px}
+.kpi b{display:block;font-size:19px}.kpi span{font-size:11.5px;color:#64748b}.kf b{color:#15803d}.kn b{color:#b91c1c}
+#map{flex:1;min-height:420px;margin:0 12px;border-radius:14px;border:1px solid #e2e8f0}
+.lect{padding:8px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.lect input[type=range]{flex:1;min-width:200px;accent-color:#0f766e}
+.h{font-size:20px;font-weight:800;color:#0f766e;min-width:92px}.b{border:0;border-radius:999px;padding:8px 16px;background:#0f766e;color:#fff;font-weight:700;cursor:pointer}
+.n{font-size:12px;color:#64748b}.vit{font-size:12px}
+#msg{padding:40px;text-align:center;color:#475569}
+.leaflet-tooltip.tt{font-size:12px;padding:3px 7px}
+</style></head><body>
+<div id="msg">Chargement de la carte…</div>
+<script>window.__D__=null;window.__REPO__="hind875/arma-cartes";</script>
+<script>
+(function(){
+function hm(sec,s){var d=new Date(T0.getTime()+sec*1000);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+(s?":"+String(d.getSeconds()).padStart(2,"0"):"");}
+var D,T0;
+function b64u(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+async function charger(){
+  if(window.__D__)return window.__D__;
+  var h=new URLSearchParams(location.hash.slice(1)),f=h.get("f"),k=h.get("k"),c=+(h.get("c")||0);
+  if(!f||!k)throw new Error("lien incomplet");
+  var urls=["donnees/"+f+".bin"];if(window.__REPO__)urls.push("https://raw.githubusercontent.com/"+window.__REPO__+"/HEAD/donnees/"+f+".bin");
+  var buf=null;for(var i=0;i<urls.length&&!buf;i++){try{var r=await fetch(urls[i],{cache:"no-store"});if(r.ok)buf=new Uint8Array(await r.arrayBuffer());}catch(e){}}
+  if(!buf)throw new Error("données introuvables (réessayez dans 1 minute)");
+  var key=await crypto.subtle.importKey("raw",b64u(k),"AES-GCM",false,["decrypt"]);
+  var plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(0,12)},key,buf.slice(12));
+  var txt=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+  return JSON.parse(txt)[c];
+}
+charger().then(demarrer).catch(function(e){document.getElementById("msg").textContent="⚠️ Carte indisponible : "+e.message;});
+
+function demarrer(d){D=d;T0=new Date(D.d1);document.getElementById("msg").remove();
+var E=D.engins,N=E.length,SEL=E.map(function(_,i){return i;});
+document.body.insertAdjacentHTML("beforeend",
+ '<header><h1>'+D.circuit+'</h1><span class="s">'+(D.libelle||"")+(D.taux!=null?' · Taux Geodaki '+Math.round(D.taux)+' %':'')+(D.taux_arma!=null?' · Taux ARMA '+Math.round(D.taux_arma)+' %':'')+'</span>'+
+ '<span class="x">'+(D.expl||"")+'</span></header>'+
+ '<div class="bar">'+
+ (N>1?'<div class="grp"><span>Engin</span><span class="seg" id="oe">'+E.map(function(e,i){return '<button data-v="'+i+'">'+e.role+' : '+e.nom+'</button>';}).join("")+'<button data-v="all" class="on">'+(N==2?'Les 2':'Tous')+'</button></span></div>':'')+
+ '<div class="grp chk"><span>Afficher</span><label><input type="checkbox" id="cf" checked><i style="background:#16a34a"></i>fait</label><label><input type="checkbox" id="cn" checked><i style="background:#dc2626"></i>non fait</label>'+
+ '<label><input type="checkbox" id="ct" checked><i style="background:#1d4ed8;height:3px"></i>trace GPS</label><label><input type="checkbox" id="cp" checked>points GPS (heure)</label><label><input type="checkbox" id="ca" checked>arrêts</label></div>'+
+ '<div class="grp"><span>Fond</span><span class="seg" id="of"><button data-v="sat" class="on">Satellite</button><button data-v="plan">Plan</button></span></div>'+
+ '</div><div class="kpi" id="kpi"></div><div id="map"></div>'+
+ '<div class="lect"><button class="b" id="pl">▶ Lecture</button><span class="seg" id="ov"><button data-v="1">×1</button><button data-v="4" class="on">×4</button><button data-v="15">×15</button></span>'+
+ '<span class="h" id="h"></span><input type="range" id="sl" step="1"><span class="n">fin = résultat complet</span></div>');
+var SAT="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",PLAN="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
+var map=L.map("map",{preferCanvas:true}).setView([18.09,-15.97],13),rend=L.canvas({padding:.3,tolerance:4});
+var fond=L.tileLayer(SAT,{maxZoom:20,maxNativeZoom:18,attribution:"Esri"}).addTo(map);
+map.createPane("circ").style.zIndex=380;map.createPane("pts").style.zIndex=450;
+var Lc=L.layerGroup().addTo(map),Lt=L.layerGroup().addTo(map),Lp=L.layerGroup().addTo(map),La=L.layerGroup().addTo(map),camion=L.layerGroup().addTo(map);
+var b=L.latLngBounds([]);D.ech.forEach(function(l){l.forEach(function(p){b.extend(p);});});if(b.isValid())map.fitBounds(b,{padding:[25,25]});
+var TMIN=1e12,TMAX=0;E.forEach(function(e){if(e.pts.length){TMIN=Math.min(TMIN,e.pts[0][2]);TMAX=Math.max(TMAX,e.pts[e.pts.length-1][2]);}});if(TMAX<=TMIN){TMIN=0;TMAX=D.fin*60;}
+var sl=document.getElementById("sl");sl.min=TMIN;sl.max=TMAX;sl.value=TMAX;
+function dist(a,b){var R=6371000,p1=a[0]*Math.PI/180,p2=b[0]*Math.PI/180,dp=p2-p1,dl=(b[1]-a[1])*Math.PI/180,h=Math.sin(dp/2)*Math.sin(dp/2)+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)*Math.sin(dl/2);return 2*R*Math.asin(Math.sqrt(h));}
+var LEN=D.ech.map(function(l){var o=[0];for(var i=1;i<l.length;i++)o.push(dist(l[i-1],l[i]));return o;});
+function passage(j,i){var best=null;SEL.forEach(function(k){var v=E[k].tp[j][i];if(v!=null&&(best==null||v<best.t))best={t:v,k:k};});return best;}
+function dessinerCircuit(t){Lc.clearLayers();var kf=0,kn=0,showF=cf.checked,showN=cn.checked;
+  D.ech.forEach(function(l,j){var cur=[],etat=null,t1=null,t2=null,who={};
+    function flush(){if(cur.length>1){var ok=etat;if((ok&&showF)||(!ok&&showN)){var pl=L.polyline(cur,{color:ok?"#16a34a":"#dc2626",weight:7,opacity:.95,lineCap:"round",pane:"circ",renderer:rend});
+      pl.bindTooltip(ok?("Fait · "+hm(t1)+(t2!=t1?" → "+hm(t2):"")+" · "+Object.keys(who).join(", ")):"Programmé non fait",{sticky:true,className:"tt"});pl.addTo(Lc);}}}
+    for(var i=0;i<l.length;i++){var p=passage(j,i),ok=!!(p&&p.t<=t);
+      if(i>0){if(ok&&etat)kf+=LEN[j][i];else if(!ok&&!etat)kn+=LEN[j][i];else kn+=LEN[j][i]/2,kf+=LEN[j][i]/2;}
+      if(ok!==etat&&cur.length){cur.push(l[i]);flush();cur=[];t1=t2=null;who={};}
+      cur.push(l[i]);etat=ok;if(ok){t1=t1==null?p.t:Math.min(t1,p.t);t2=t2==null?p.t:Math.max(t2,p.t);who[E[p.k].nom]=1;}}
+    flush();});
+  var tot=kf+kn,pct=tot?Math.round(100*kf/tot):0;return {pct:pct,kf:kf/1000,kn:kn/1000};}
+function idx(pts,t){var lo=0,hi=pts.length;while(lo<hi){var m=(lo+hi)>>1;if(pts[m][2]<=t)lo=m+1;else hi=m;}return lo;}
+function dessinerTraces(t,avecPoints){Lt.clearLayers();Lp.clearLayers();La.clearLayers();camion.clearLayers();
+  SEL.forEach(function(k){var e=E[k],n=idx(e.pts,t),seg=[],segs=[];
+    for(var i=0;i<n;i++){var p=e.pts[i];if(i>0){var q=e.pts[i-1],dt=p[2]-q[2],dd=dist(q,p);if((dt>=180&&dd>=300)||dd>1500){if(seg.length>1)segs.push(seg);seg=[];}}seg.push([p[0],p[1]]);}
+    if(seg.length>1)segs.push(seg);
+    if(ct.checked)segs.forEach(function(s){L.polyline(s,{color:e.c,weight:3,opacity:.9,renderer:rend}).addTo(Lt);});
+    if(avecPoints&&cp.checked)for(var i=0;i<n;i++){(function(p){L.circleMarker([p[0],p[1]],{radius:3.2,weight:1,color:"#fff",fillColor:e.c,fillOpacity:1,pane:"pts",renderer:rend})
+      .bindTooltip("<b>"+e.nom+"</b> · "+hm(p[2],true)+(p[3]!=null?" · "+p[3]+" km/h":""),{className:"tt",direction:"top"}).addTo(Lp);})(e.pts[i]);}
+    if(ca.checked)e.arr.forEach(function(a){if(a[2]>t)return;var du=Math.round((Math.min(a[3],t)-a[2])/60);L.circleMarker([a[0],a[1]],{radius:du>=15?8:6,color:"#fff",weight:2,fillColor:"#f59e0b",fillOpacity:1,pane:"pts",renderer:rend}).bindTooltip("Arrêt "+e.nom+" · "+hm(a[2])+" → "+hm(Math.min(a[3],t))+" ("+du+" min)",{className:"tt"}).addTo(La);});
+    if(n>0&&t<TMAX){var p=e.pts[n-1];L.marker([p[0],p[1]],{icon:L.divIcon({className:"",html:"<div style='font-size:22px;filter:drop-shadow(0 1px 2px #000)'>🚛</div>",iconSize:[24,24],iconAnchor:[12,12]}),zIndexOffset:1000}).bindTooltip(e.nom+" · "+hm(p[2],true)).addTo(camion);}
+  });}
+function kpi(r){var deps=SEL.map(function(k){return E[k];}).filter(function(e){return e.dep!=null;});
+  var dep=deps.length?Math.min.apply(null,deps.map(function(e){return e.dep;})):null,ret=deps.length?Math.max.apply(null,deps.map(function(e){return e.ret==null?-1:e.ret;})):null;
+  document.getElementById("kpi").innerHTML='<div class="kf"><b>'+r.pct+' %</b><span>du circuit fait</span></div><div class="kf"><b>'+r.kf.toFixed(1)+' km</b><span>rues faites</span></div>'+
+   '<div class="kn"><b>'+r.kn.toFixed(1)+' km</b><span>rues programmées non faites</span></div>'+
+   '<div><b>'+(dep!=null?hm(dep):"—")+'</b><span>sortie du parc</span></div><div><b>'+(ret!=null&&ret>=0?hm(ret):"—")+'</b><span>retour au parc</span></div>'+
+   '<div><b>'+SEL.map(function(k){return E[k].nom;}).join(" + ")+'</b><span>engin(s) affiché(s)</span></div>';}
+var jeu=null;
+function tout(avecPoints){var t=+sl.value;document.getElementById("h").textContent=hm(t,true);var r=dessinerCircuit(t);dessinerTraces(t,avecPoints);kpi(r);}
+function seg(id,f){var s=document.getElementById(id);if(!s)return;s.querySelectorAll("button").forEach(function(bt){bt.onclick=function(){s.querySelectorAll("button").forEach(function(x){x.classList.remove("on");});bt.classList.add("on");f(bt.dataset.v);};});}
+seg("oe",function(v){SEL=v==="all"?E.map(function(_,i){return i;}):[+v];tout(!jeu);});
+seg("of",function(v){fond.setUrl(v==="sat"?SAT:PLAN);});
+var VIT=4;seg("ov",function(v){VIT=+v;});
+["cf","cn","ct","cp","ca"].forEach(function(i){document.getElementById(i).onchange=function(){tout(!jeu);};});
+sl.oninput=function(){tout(false);};sl.onchange=function(){if(!jeu)tout(true);};
+document.getElementById("pl").onclick=function(){var bt=this;
+  if(jeu){clearInterval(jeu);jeu=null;bt.textContent="▶ Lecture";tout(true);return;}
+  if(+sl.value>=TMAX)sl.value=TMIN;bt.textContent="⏸ Pause";
+  jeu=setInterval(function(){var v=+sl.value+VIT*10;if(v>=TMAX){v=TMAX;sl.value=v;clearInterval(jeu);jeu=null;bt.textContent="▶ Lecture";tout(true);return;}sl.value=v;tout(false);},100);};
+tout(true);
+}
+})();
+</script></body></html>
